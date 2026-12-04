@@ -243,7 +243,28 @@
       font-size: 13px;
       color: #047857;
       line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .telemetry-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
       margin-bottom: 16px;
+    }
+
+    .telemetry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #065f46;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #a7f3d0;
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     .retry-btn {
@@ -316,6 +337,7 @@
       <div class="result-icon">✓</div>
       <div id="resultTitle" class="result-title">你的电脑已开机！</div>
       <div id="resultMeta" class="result-meta"></div>
+      <div id="telemetryGrid" class="telemetry-grid"></div>
       <button id="retryBtn" class="retry-btn" type="button">重新检测（以防刚才断电了）</button>
     </section>
 
@@ -395,9 +417,76 @@
       resultPanel: document.getElementById("resultPanel"),
       resultTitle: document.getElementById("resultTitle"),
       resultMeta: document.getElementById("resultMeta"),
+      telemetryGrid: document.getElementById("telemetryGrid"),
       retryBtn: document.getElementById("retryBtn"),
       footerText: document.getElementById("footerText")
     };
+
+    let lastTelemetry = null;
+
+    async function probeRealHardware() {
+      const info = {
+        supportedBattery: false,
+        charging: null,
+        levelPct: null,
+        online: navigator.onLine,
+        cores: navigator.hardwareConcurrency || null
+      };
+      try {
+        if (typeof navigator.getBattery === "function") {
+          const battery = await navigator.getBattery();
+          info.supportedBattery = true;
+          info.charging = Boolean(battery.charging);
+          info.levelPct = Math.round((battery.level ?? 1) * 100);
+        }
+      } catch (_) {
+        // Fallback silently on browsers without Battery Status API
+      }
+      return info;
+    }
+
+    function renderTelemetry(info) {
+      el.telemetryGrid.innerHTML = "";
+      if (!info) return;
+      const pills = [];
+      if (lang === "zh") {
+        if (info.supportedBattery) {
+          if (info.charging) {
+            pills.push(`⚡ 电源已接通（电量 ${info.levelPct}%）`);
+          } else {
+            const warn = info.levelPct <= 20 ? " · 快没电关机了！" : "";
+            pills.push(`🔋 电池供电中（剩余 ${info.levelPct}%${warn}）`);
+          }
+        } else {
+          pills.push("⚡ 供电状态：浏览器保密中（但肯定有电）");
+        }
+        pills.push(info.online ? "🌐 网络已连接" : "📴 离线模式");
+        if (info.cores) {
+          pills.push(`🧠 ${info.cores} 颗逻辑核心正在发呆`);
+        }
+      } else {
+        if (info.supportedBattery) {
+          if (info.charging) {
+            pills.push(`⚡ Power Connected (${info.levelPct}%)`);
+          } else {
+            const warn = info.levelPct <= 20 ? " · Low Battery!" : "";
+            pills.push(`🔋 On Battery (${info.levelPct}%${warn})`);
+          }
+        } else {
+          pills.push("⚡ Power: Classified (Definitely Powered)");
+        }
+        pills.push(info.online ? "🌐 Online" : "📴 Offline");
+        if (info.cores) {
+          pills.push(`🧠 ${info.cores} Logical Cores Idling`);
+        }
+      }
+      for (const text of pills) {
+        const span = document.createElement("span");
+        span.className = "telemetry-pill";
+        span.textContent = text;
+        el.telemetryGrid.appendChild(span);
+      }
+    }
 
     function applyLang() {
       const t = I18N[lang];
@@ -413,6 +502,7 @@
       el.footerText.textContent = t.footer;
       if (el.resultPanel.classList.contains("visible")) {
         el.resultMeta.textContent = t.notes[(runCount - 1) % t.notes.length];
+        renderTelemetry(lastTelemetry);
       }
     }
 
@@ -429,6 +519,7 @@
       el.progressBar.style.width = "0%";
       el.progressPercent.textContent = "0%";
 
+      const hardwarePromise = probeRealHardware();
       const durationMs = 3200;
       const startTime = performance.now();
 
@@ -446,12 +537,16 @@
         if (ratio < 1) {
           requestAnimationFrame(tick);
         } else {
-          running = false;
-          el.detectBtn.disabled = false;
-          el.btnLabel.textContent = I18N[lang].btnIdle;
-          el.progressPanel.classList.remove("visible");
-          el.resultMeta.textContent = I18N[lang].notes[(runCount - 1) % I18N[lang].notes.length];
-          el.resultPanel.classList.add("visible");
+          hardwarePromise.then((hw) => {
+            lastTelemetry = hw;
+            running = false;
+            el.detectBtn.disabled = false;
+            el.btnLabel.textContent = I18N[lang].btnIdle;
+            el.progressPanel.classList.remove("visible");
+            el.resultMeta.textContent = I18N[lang].notes[(runCount - 1) % I18N[lang].notes.length];
+            renderTelemetry(lastTelemetry);
+            el.resultPanel.classList.add("visible");
+          });
         }
       }
 
