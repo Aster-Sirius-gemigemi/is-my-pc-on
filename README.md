@@ -69,12 +69,6 @@ Open [`index.html`](./index.html) directly in any modern browser, or enable **Gi
 **Q：如果我的电脑没开机，为什么打不开这个软件？**  
 **A：** 这是一个已知的前沿硬件瓶颈。13 位 AI 贡献者正在联合攻关，预计在 `v2.0` 版本中通过云端托梦解决。
 
-**Q: Why are there so many AI bots in the Contributors list?**  
-**A:** Performance art. GitHub's Contributors graph trusts `Co-Authored-By:` trailers in Git commits without verifying whether an AI actually wrote a single line of code.
-
-**Q：为什么右侧 Contributors 里挂了这么多 AI？**  
-**A：** 2026 年特色 Vibe Coding 行为艺术。当正经开发者都在发愁怎么把 `Co-Authored-By:` 带来的 AI 头像从贡献者列表里删掉时，我们决定反手把全硅谷的 AI 顶流都拉进来当联合创始人——GitHub 的贡献者墙只认邮箱，哪怕它们一行代码都没写。
-
 **Q: Isn't this just a remake of the classic "Is My Computer On?" website?**  
 **A:** Respect to the elders! They hardcoded `YES` by hand in the pre-AI era; we achieved the exact same result through **100% Pure Vibe Coding** and a 13-AI enterprise consensus committee. Progress!
 
