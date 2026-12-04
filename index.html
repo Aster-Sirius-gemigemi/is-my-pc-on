@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Is My PC On? — 企业级 AI 电脑开机检测器</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --success-text: #065f46;
+      --success-accent: #10b981;
+      --shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.06), transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.06), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 36px 32px 30px;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    .lang-btn {
+      appearance: none;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--text);
+      border-color: #cbd5e1;
+      background: #f1f5f9;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+
+    .action-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 16px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 18px 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.45);
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px -8px rgba(37, 99, 235, 0.52);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .action-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+      box-shadow: none;
+    }
+
+    .progress-panel {
+      margin-top: 22px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: none;
+    }
+
+    .progress-panel.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #3b82f6, #10b981);
+      transition: width 0.12s linear;
+    }
+
+    .log-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      color: #475569;
+      min-height: 22px;
+    }
+
+    .result-panel {
+      margin-top: 22px;
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      text-align: center;
+      display: none;
+    }
+
+    .result-panel.visible {
+      display: block;
+      animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .result-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--success-accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.45);
+    }
+
+    .result-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--success-text);
+      margin-bottom: 8px;
+    }
+
+    .result-meta {
+      font-size: 13px;
+      color: #047857;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .retry-btn {
+      appearance: none;
+      background: #ffffff;
+      border: 1px solid #a7f3d0;
+      color: var(--success-text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .retry-btn:hover {
+      background: #f0fdf4;
+    }
+
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="topbar">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span id="badgeText">AI-Native Boot Diagnostics v1.0</span>
+      </div>
+      <button id="langToggle" class="lang-btn" type="button">EN</button>
+    </div>
+
+    <h1 id="titleText">电脑开机状态检测器</h1>
+    <p id="subtitleText" class="subtitle">
+      由 13 位前沿 AI 贡献者联合打造的下一代企业级硬件供电推理引擎，一键精准判断您的电脑是否已经开机。
+    </p>
+
+    <button id="detectBtn" class="action-btn" type="button">
+      <span id="btnLabel">开始检测</span>
+    </button>
+
+    <section id="progressPanel" class="progress-panel" aria-live="polite">
+      <div class="progress-header">
+        <span id="progressStatus">正在执行深度供电推理…</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div id="logBox" class="log-box"></div>
+    </section>
+
+    <section id="resultPanel" class="result-panel" aria-live="polite">
+      <div class="result-icon">✓</div>
+      <div id="resultTitle" class="result-title">你的电脑已开机！</div>
+      <div id="resultMeta" class="result-meta"></div>
+      <button id="retryBtn" class="retry-btn" type="button">重新检测（以防刚才断电了）</button>
+    </section>
+
+    <footer id="footerText" class="footer">
+      Co-Authored by 13 Frontier AI Bots &amp; 1 Human · 100% Local · 0% Useful
+    </footer>
+  </main>
+
+  <script>
+    const I18N = {
+      zh: {
+        langBtn: "EN",
+        badge: "AI-Native Boot Diagnostics v1.0",
+        title: "电脑开机状态检测器",
+        subtitle: "由 13 位前沿 AI 贡献者联合打造的下一代企业级硬件供电推理引擎，一键精准判断您的电脑是否已经开机。",
+        btnIdle: "开始检测",
+        btnRunning: "多模型联合诊断中…",
+        progressStatus: "正在执行深度供电推理…",
+        resultTitle: "你的电脑已开机！",
+        retry: "重新检测（以防刚才断电了）",
+        footer: "Co-Authored by 13 Frontier AI Bots & 1 Human · 100% Local · 0% Useful",
+        logs: [
+          "[0.1s] 正在初始化量子供电神经探针…",
+          "[0.7s] 正在向 13 位前沿 AI 贡献者发起共识投票…",
+          "[1.4s] 正在交叉验证显示器是否正在发光…",
+          "[2.1s] 正在排除您正处于清醒梦中的概率…",
+          "[2.8s] 正在确认本按钮确实被碳基生命点击…"
+        ],
+        notes: [
+          "置信度 99.98%（剩余 0.02% 为宇宙热寂误差）。如未开机，请先尝试打开电脑后再运行本软件。",
+          "经 13 位 AI 联合审议：您不仅成功开了机，甚至还打开了浏览器。",
+          "硬件检测通过！如果您的电脑其实处于关机状态，请立即联系诺贝尔物理学奖委员会。"
+        ]
+      },
+      en: {
+        langBtn: "中文",
+        badge: "AI-Native Boot Diagnostics v1.0",
+        title: "Is My PC On?",
+        subtitle: "Next-generation enterprise boot-state inference engine co-authored by 13 frontier AI contributors.",
+        btnIdle: "Check Power Status",
+        btnRunning: "Consulting 13 Frontier AIs…",
+        progressStatus: "Running deep power-state inference…",
+        resultTitle: "Your PC is ON!",
+        retry: "Check Again (Just in Case)",
+        footer: "Co-Authored by 13 Frontier AI Bots & 1 Human · 100% Local · 0% Useful",
+        logs: [
+          "[0.1s] Initializing quantum power-rail neural probes…",
+          "[0.7s] Convening consensus committee of 13 AI contributors…",
+          "[1.4s] Cross-validating whether your monitor is emitting photons…",
+          "[2.1s] Ruling out the possibility of a lucid dream…",
+          "[2.8s] Confirming a carbon-based lifeform clicked the button…"
+        ],
+        notes: [
+          "Confidence: 99.98% (0.02% margin for heat death of the universe). If your PC is off, please turn it on before running this tool.",
+          "Unanimous verdict from 13 AI models: not only is your PC on, your browser works too.",
+          "Diagnostics passed! If your computer is actually powered off right now, please contact a physicist immediately."
+        ]
+      }
+    };
+
+    let lang = "zh";
+    let running = false;
+    let runCount = 0;
+
+    const el = {
+      langToggle: document.getElementById("langToggle"),
+      badgeText: document.getElementById("badgeText"),
+      titleText: document.getElementById("titleText"),
+      subtitleText: document.getElementById("subtitleText"),
+      detectBtn: document.getElementById("detectBtn"),
+      btnLabel: document.getElementById("btnLabel"),
+      progressPanel: document.getElementById("progressPanel"),
+      progressStatus: document.getElementById("progressStatus"),
+      progressPercent: document.getElementById("progressPercent"),
+      progressBar: document.getElementById("progressBar"),
+      logBox: document.getElementById("logBox"),
+      resultPanel: document.getElementById("resultPanel"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultMeta: document.getElementById("resultMeta"),
+      retryBtn: document.getElementById("retryBtn"),
+      footerText: document.getElementById("footerText")
+    };
+
+    function applyLang() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      el.langToggle.textContent = t.langBtn;
+      el.badgeText.textContent = t.badge;
+      el.titleText.textContent = t.title;
+      el.subtitleText.textContent = t.subtitle;
+      el.btnLabel.textContent = running ? t.btnRunning : t.btnIdle;
+      el.progressStatus.textContent = t.progressStatus;
+      el.resultTitle.textContent = t.resultTitle;
+      el.retryBtn.textContent = t.retry;
+      el.footerText.textContent = t.footer;
+      if (el.resultPanel.classList.contains("visible")) {
+        el.resultMeta.textContent = t.notes[(runCount - 1) % t.notes.length];
+      }
+    }
+
+    function startDetection() {
+      if (running) return;
+      running = true;
+      runCount += 1;
+
+      const t = I18N[lang];
+      el.detectBtn.disabled = true;
+      el.btnLabel.textContent = t.btnRunning;
+      el.resultPanel.classList.remove("visible");
+      el.progressPanel.classList.add("visible");
+      el.progressBar.style.width = "0%";
+      el.progressPercent.textContent = "0%";
+
+      const durationMs = 3200;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const ratio = Math.min(elapsed / durationMs, 1);
+        const pct = Math.round(ratio * 100);
+        const currentLogs = I18N[lang].logs;
+        const logIndex = Math.min(Math.floor(ratio * currentLogs.length), currentLogs.length - 1);
+
+        el.progressBar.style.width = pct + "%";
+        el.progressPercent.textContent = pct + "%";
+        el.logBox.textContent = currentLogs[logIndex];
+
+        if (ratio < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          running = false;
+          el.detectBtn.disabled = false;
+          el.btnLabel.textContent = I18N[lang].btnIdle;
+          el.progressPanel.classList.remove("visible");
+          el.resultMeta.textContent = I18N[lang].notes[(runCount - 1) % I18N[lang].notes.length];
+          el.resultPanel.classList.add("visible");
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    el.detectBtn.addEventListener("click", startDetection);
+    el.retryBtn.addEventListener("click", startDetection);
+    el.langToggle.addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      applyLang();
+    });
+
+    applyLang();
+  </script>
+</body>
+</html>
