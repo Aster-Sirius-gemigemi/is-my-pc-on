@@ -18,6 +18,11 @@
       --success-border: #a7f3d0;
       --success-text: #065f46;
       --success-accent: #10b981;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --warn-meta: #b45309;
+      --warn-accent: #f59e0b;
       --shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.08), 0 4px 16px -4px rgba(15, 23, 42, 0.04);
     }
 
@@ -191,7 +196,11 @@
       height: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, #2563eb, #3b82f6, #10b981);
-      transition: width 0.12s linear;
+      transition: width 0.12s linear, background 0.25s ease;
+    }
+
+    .progress-bar.intercepted {
+      background: linear-gradient(90deg, #2563eb, #f59e0b, #d97706);
     }
 
     .log-box {
@@ -200,6 +209,11 @@
       line-height: 1.65;
       color: #475569;
       min-height: 22px;
+    }
+
+    .log-box.alert {
+      color: #b45309;
+      font-weight: 600;
     }
 
     .result-panel {
@@ -217,6 +231,15 @@
       animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    .result-panel.warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .result-panel.warning.visible {
+      animation: alertShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
     .result-icon {
       width: 52px;
       height: 52px;
@@ -232,6 +255,11 @@
       box-shadow: 0 8px 20px -4px rgba(16, 185, 129, 0.45);
     }
 
+    .result-panel.warning .result-icon {
+      background: var(--warn-accent);
+      box-shadow: 0 8px 20px -4px rgba(245, 158, 11, 0.45);
+    }
+
     .result-title {
       font-size: 24px;
       font-weight: 800;
@@ -239,11 +267,19 @@
       margin-bottom: 8px;
     }
 
+    .result-panel.warning .result-title {
+      color: var(--warn-text);
+    }
+
     .result-meta {
       font-size: 13px;
       color: #047857;
       line-height: 1.6;
       margin-bottom: 14px;
+    }
+
+    .result-panel.warning .result-meta {
+      color: var(--warn-meta);
     }
 
     .telemetry-grid {
@@ -267,6 +303,11 @@
       border-radius: 999px;
     }
 
+    .result-panel.warning .telemetry-pill {
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
     .retry-btn {
       appearance: none;
       background: #ffffff;
@@ -282,6 +323,15 @@
 
     .retry-btn:hover {
       background: #f0fdf4;
+    }
+
+    .result-panel.warning .retry-btn {
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .result-panel.warning .retry-btn:hover {
+      background: #fef3c7;
     }
 
     .footer {
@@ -300,6 +350,14 @@
     @keyframes popIn {
       from { opacity: 0; transform: scale(0.96); }
       to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes alertShake {
+      0% { opacity: 0; transform: scale(0.96); }
+      30% { opacity: 1; transform: translateX(-6px); }
+      55% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+      100% { transform: translateX(0); }
     }
   </style>
 </head>
@@ -334,7 +392,7 @@
     </section>
 
     <section id="resultPanel" class="result-panel" aria-live="polite">
-      <div class="result-icon">✓</div>
+      <div id="resultIcon" class="result-icon">✓</div>
       <div id="resultTitle" class="result-title">你的电脑已开机！</div>
       <div id="resultMeta" class="result-meta"></div>
       <div id="telemetryGrid" class="telemetry-grid"></div>
@@ -350,51 +408,139 @@
     const I18N = {
       zh: {
         langBtn: "EN",
-        badge: "100% Vibe-Coded · Boot Diagnostics v1.0",
+        badge: "100% Vibe-Coded · Boot Diagnostics v1.1",
         title: "电脑开机状态检测器",
         subtitle: "100% 纯 Vibe Coding（氛围编程）打造，由 13 位前沿 AI 贡献者联合背书的企业级硬件供电推理引擎，一键精准判断您的电脑是否已经开机。",
         btnIdle: "开始检测",
         btnRunning: "Vibe 共振推理中…",
         progressStatus: "正在执行深度氛围供电推理…",
-        resultTitle: "你的电脑已开机！",
-        retry: "重新检测（以防刚才断电了）",
+        progressIntercept: "🚨 触发零信任非电脑终端防误判熔断…",
         footer: "100% Vibe Coded by 13 Frontier AI Bots & 1 Human · 0% Hand-Written · 0% Useful",
-        logs: [
+        logsPc: [
           "[0.1s] 正在初始化量子供电神经探针…",
-          "[0.7s] 正在向 13 位前沿 AI 贡献者发起 Vibe 共识投票…",
-          "[1.4s] 正在交叉验证显示器是否正在发光…",
-          "[2.1s] 正在咨询日本特邀闭源多模态模型·若叶睦…（已触发幻觉，跳过）",
-          "[2.8s] 正在排除您正处于清醒梦中的概率…"
+          "[0.6s] 正在向 13 位前沿 AI 贡献者发起 Vibe 共识投票…",
+          "[1.2s] 正在交叉验证显示器是否正在发光…",
+          "[1.8s] 正在咨询日本特邀闭源多模态模型·若叶睦…（已触发幻觉，跳过）",
+          "[2.4s] 正在核验物理终端形态（排除躺床玩手机伪装）…",
+          "[2.9s] 正在排除您正处于清醒梦中的概率…"
         ],
-        notes: [
-          "置信度 99.98%（剩余 0.02% 为 Vibe 波动误差）。如未开机，请先尝试打开电脑后再运行本软件。",
-          "经 13 位 AI 纯氛围联合审议：您不仅成功开了机，甚至还打开了浏览器。",
-          "硬件检测通过！如果您的电脑其实处于关机状态，请立即联系诺贝尔物理学奖委员会。"
-        ]
+        logsIntercept: [
+          "[0.1s] 正在初始化量子供电神经探针…",
+          "[0.6s] 正在向 13 位前沿 AI 贡献者发起 Vibe 共识投票…",
+          "[1.2s] 正在交叉验证屏幕光子发射阵列…",
+          "[1.8s] 正在咨询日本特邀闭源多模态模型·若叶睦…（已触发幻觉，跳过）",
+          "[2.4s] 🚨 警报！检测到指尖搓玻璃特征，正在紧急熔断误判链路…",
+          "[2.9s] 🚨 正在撤回《电脑已开机》证明并隔离非电脑终端…"
+        ],
+        verdicts: {
+          pc: {
+            icon: "✓",
+            title: "你的电脑已开机！",
+            retry: "重新检测（以防刚才断电了）",
+            notes: [
+              "置信度 99.98%（剩余 0.02% 为 Vibe 波动误差）。如未开机，请先尝试打开电脑后再运行本软件。",
+              "经 13 位 AI 纯氛围联合审议：您不仅成功开了机，甚至还打开了浏览器。",
+              "硬件检测通过！如果您的电脑其实处于关机状态，请立即联系诺贝尔物理学奖委员会。"
+            ]
+          },
+          phone: {
+            icon: "!",
+            title: "拦截成功：这是一台手机！",
+            retry: "重新检测（万一它突然进化成电脑了）",
+            notes: [
+              "重大误判已拦截！您的手机确实开机了，但您的电脑目前处于【薛定谔的关机状态】。请立即从被窝里爬起来，前往电脑桌肉眼观测主机电源灯。",
+              "经 13 位 AI 紧急联合复核：虽然大拇指搓玻璃也算广义计算，但本引擎拒绝对手机签发《电脑已开机》证明，以誓死捍卫 100.00% 的准确率。",
+              "零信任硬件指纹比对失败！试图用口袋里的发光小砖头蒙混过关已被记录在案。若您的电脑真的开着，请换用电脑浏览器重新受审。"
+            ]
+          },
+          tablet: {
+            icon: "!",
+            title: "拦截成功：这是一台平板！",
+            retry: "重新检测（接上键盘套也不算电脑）",
+            notes: [
+              "重大误判已拦截！您的平板确实电量充沛（甚至可能刚盖完泡面），但这并不能在物理学上证明您桌上的电脑已经开机。",
+              "经 13 位 AI 紧急投票：屏幕比手机大一圈依然不算电脑。您的电脑当前仍处于【生死未卜】状态，请移步电脑桌前核实。",
+              "边缘防伪探针立大功！已成功阻止一次因平板访问引发的严重统计事故，捍卫了本引擎 100.00% 的神圣准确率。"
+            ]
+          },
+          console: {
+            icon: "!",
+            title: "拦截成功：这不是正经电脑！",
+            retry: "重新检测（换台真电脑再来）",
+            notes: [
+              "重大误判已拦截！您当前的客厅娱乐/特种终端确实通电了，但拿手柄或遥控器刷网页并不能证明您的电脑开了机。",
+              "经 13 位 AI 联合裁定：该设备偏离个人电脑形态过远，您的电脑仍处于【薛定谔的关机状态】。"
+            ]
+          }
+        }
       },
       en: {
         langBtn: "中文",
-        badge: "100% Vibe-Coded · Boot Diagnostics v1.0",
+        badge: "100% Vibe-Coded · Boot Diagnostics v1.1",
         title: "Is My PC On?",
         subtitle: "100% Pure Vibe Coding. Next-generation enterprise boot-state inference engine co-authored by 13 frontier AI contributors.",
         btnIdle: "Check Power Status",
         btnRunning: "Vibe-Checking with 13 AIs…",
         progressStatus: "Running deep vibe-driven power inference…",
-        resultTitle: "Your PC is ON!",
-        retry: "Check Again (Just in Case)",
+        progressIntercept: "🚨 Zero-Trust Form-Factor Circuit Breaker Tripped…",
         footer: "100% Vibe Coded by 13 Frontier AI Bots & 1 Human · 0% Hand-Written · 0% Useful",
-        logs: [
+        logsPc: [
           "[0.1s] Initializing quantum power-rail neural probes…",
-          "[0.7s] Convening vibe consensus committee of 13 AI contributors…",
-          "[1.4s] Cross-validating whether your monitor is emitting photons…",
-          "[2.1s] Consulting Japanese closed-source model (Wakaba Mutsumi)… (Hallucinating, skipped)",
-          "[2.8s] Ruling out the possibility of a lucid dream…"
+          "[0.6s] Convening vibe consensus committee of 13 AI contributors…",
+          "[1.2s] Cross-validating whether your monitor is emitting photons…",
+          "[1.8s] Consulting Japanese closed-source model (Wakaba Mutsumi)… (Hallucinating, skipped)",
+          "[2.4s] Auditing physical form-factor (ruling out phone-in-bed spoofing)…",
+          "[2.9s] Ruling out the possibility of a lucid dream…"
         ],
-        notes: [
-          "Confidence: 99.98% (0.02% margin for vibe drift). If your PC is off, please turn it on before running this tool.",
-          "Unanimous vibe verdict from 13 AI models: not only is your PC on, your browser works too.",
-          "Diagnostics passed! If your computer is actually powered off right now, please contact a physicist immediately."
-        ]
+        logsIntercept: [
+          "[0.1s] Initializing quantum power-rail neural probes…",
+          "[0.6s] Convening vibe consensus committee of 13 AI contributors…",
+          "[1.2s] Cross-validating display photon emission array…",
+          "[1.8s] Consulting Japanese closed-source model (Wakaba Mutsumi)… (Hallucinating, skipped)",
+          "[2.4s] 🚨 ALERT! Thumb-on-glass telemetry detected — aborting false-positive…",
+          "[2.9s] 🚨 Revoking PC-ON certificate & quarantining non-PC device…"
+        ],
+        verdicts: {
+          pc: {
+            icon: "✓",
+            title: "Your PC is ON!",
+            retry: "Check Again (Just in Case)",
+            notes: [
+              "Confidence: 99.98% (0.02% margin for vibe drift). If your PC is off, please turn it on before running this tool.",
+              "Unanimous vibe verdict from 13 AI models: not only is your PC on, your browser works too.",
+              "Diagnostics passed! If your computer is actually powered off right now, please contact a physicist immediately."
+            ]
+          },
+          phone: {
+            icon: "!",
+            title: "Hold On — That's a Phone!",
+            retry: "Check Again (In Case It Evolved Into a PC)",
+            notes: [
+              "Catastrophic false-positive intercepted! Your phone is definitely on, but your PC remains in Schrödinger's Off State. Please leave your bed and visually inspect your PC's power LED.",
+              "Emergency 13-AI ruling: thumb-scrolling on pocket glass does not prove your desktop is booted. Certificate denied to protect our sacred 100.00% accuracy.",
+              "Zero-trust form-factor mismatch! Attempting to pass a glowing pocket rectangle off as a PC has been logged. Please re-apply from an actual computer."
+            ]
+          },
+          tablet: {
+            icon: "!",
+            title: "Hold On — That's a Tablet!",
+            retry: "Check Again (A Keyboard Case Doesn't Count)",
+            notes: [
+              "False-positive intercepted! Your tablet is powered on (and great for covering instant noodles), but that does not prove your PC is booted.",
+              "13-AI committee verdict: a bigger touchscreen is still not a PC. Your actual computer's power state remains scientifically unverified.",
+              "Zero-trust perimeter saved the day! Blocked a tablet-induced statistical disaster to preserve our 100.00% accuracy benchmark."
+            ]
+          },
+          console: {
+            icon: "!",
+            title: "Hold On — Not a PC!",
+            retry: "Check Again (From an Actual PC)",
+            notes: [
+              "False-positive intercepted! Your gaming console or smart screen is definitely powered, but browsing with a controller proves nothing about your PC.",
+              "13-AI consensus: exotic non-PC hardware detected. Your actual computer remains in Schrödinger's Off State."
+            ]
+          }
+        }
       }
     };
 
@@ -415,6 +561,7 @@
       progressBar: document.getElementById("progressBar"),
       logBox: document.getElementById("logBox"),
       resultPanel: document.getElementById("resultPanel"),
+      resultIcon: document.getElementById("resultIcon"),
       resultTitle: document.getElementById("resultTitle"),
       resultMeta: document.getElementById("resultMeta"),
       telemetryGrid: document.getElementById("telemetryGrid"),
@@ -424,8 +571,61 @@
 
     let lastTelemetry = null;
 
+    function detectDeviceProfile() {
+      const params = new URLSearchParams(window.location.search);
+      const forced = (params.get("device") || "").toLowerCase();
+      if (forced === "phone" || forced === "tablet" || forced === "console" || forced === "pc") {
+        return {
+          kind: forced,
+          disguisedIPad: forced === "tablet" && params.get("spoof") === "ipad"
+        };
+      }
+
+      const ua = navigator.userAgent || "";
+      const maxTouch = Number(navigator.maxTouchPoints || 0);
+
+      if (/PlayStation|Nintendo|Xbox|SmartTV|Web0S|Tizen|CrKey|OculusBrowser|Quest|VR/i.test(ua)) {
+        return { kind: "console", disguisedIPad: false };
+      }
+
+      // iPadOS 13+ Safari spoofs macOS desktop UA by default, exposed by multi-touch hardware
+      if (/Macintosh/i.test(ua) && maxTouch > 1) {
+        return { kind: "tablet", disguisedIPad: true };
+      }
+
+      if (/iPad|Tablet|PlayBook|Silk|Kindle/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) {
+        return { kind: "tablet", disguisedIPad: false };
+      }
+
+      if (
+        navigator.userAgentData?.mobile === true ||
+        /iPhone|iPod|Windows Phone|BlackBerry|BB10|Opera Mini|IEMobile|Mobile Safari/i.test(ua) ||
+        (/Android/i.test(ua) && /Mobile/i.test(ua)) ||
+        (/HarmonyOS|ArkWeb/i.test(ua) && /Mobile|Phone/i.test(ua))
+      ) {
+        return { kind: "phone", disguisedIPad: false };
+      }
+
+      // Catch touch-only viewports without any fine mouse/trackpad hover (e.g. unlisted mobile browsers or DevTools touch mode)
+      const coarseOnly =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(pointer: coarse)").matches &&
+        window.matchMedia("(hover: none)").matches &&
+        !window.matchMedia("(any-hover: hover)").matches;
+
+      if (coarseOnly) {
+        const shortSide = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+        return { kind: shortSide > 0 && shortSide < 600 ? "phone" : "tablet", disguisedIPad: false };
+      }
+
+      return { kind: "pc", disguisedIPad: false };
+    }
+
     async function probeRealHardware() {
+      const profile = detectDeviceProfile();
       const info = {
+        kind: profile.kind,
+        disguisedIPad: profile.disguisedIPad,
         supportedBattery: false,
         charging: null,
         levelPct: null,
@@ -450,6 +650,23 @@
       if (!info) return;
       const pills = [];
       if (lang === "zh") {
+        if (info.kind === "pc") {
+          pills.push("🖥️ 终端核验：正统电脑（非手机伪装）");
+        } else if (info.kind === "phone") {
+          pills.push("📱 当前设备：智能手机（已开机，但不是电脑）");
+          pills.push("🛏️ 您的电脑：薛定谔的关机状态");
+        } else if (info.kind === "tablet") {
+          if (info.disguisedIPad) {
+            pills.push("🕵️ 识破伪装：iPad 假扮 Mac 潜入失败");
+          } else {
+            pills.push("📟 当前设备：平板终端（并非电脑）");
+          }
+          pills.push("🛏️ 您的电脑：生死未卜（待肉眼观测）");
+        } else {
+          pills.push("🎮 当前设备：特种/娱乐终端（并非电脑）");
+          pills.push("🛏️ 您的电脑：薛定谔的关机状态");
+        }
+
         if (info.supportedBattery) {
           if (info.charging) {
             pills.push(`⚡ 电源已接通（电量 ${info.levelPct}%）`);
@@ -457,14 +674,35 @@
             const warn = info.levelPct <= 20 ? " · 快没电关机了！" : "";
             pills.push(`🔋 电池供电中（剩余 ${info.levelPct}%${warn}）`);
           }
-        } else {
+        } else if (info.kind === "pc") {
           pills.push("⚡ 供电状态：浏览器保密中（但肯定有电）");
         }
         pills.push(info.online ? "🌐 网络已连接" : "📴 离线模式");
         if (info.cores) {
-          pills.push(`🧠 ${info.cores} 颗逻辑核心正在发呆`);
+          pills.push(
+            info.kind === "pc"
+              ? `🧠 ${info.cores} 颗逻辑核心正在发呆`
+              : `🧠 ${info.cores} 颗移动端核心正在围观`
+          );
         }
       } else {
+        if (info.kind === "pc") {
+          pills.push("🖥️ Form Factor: Verified Desktop/Laptop PC");
+        } else if (info.kind === "phone") {
+          pills.push("📱 Device: Smartphone (On, Not a PC)");
+          pills.push("🛏️ Your PC: Schrödinger's Off State");
+        } else if (info.kind === "tablet") {
+          if (info.disguisedIPad) {
+            pills.push("🕵️ Busted: iPad Disguised as macOS");
+          } else {
+            pills.push("📟 Device: Tablet (Not a PC)");
+          }
+          pills.push("🛏️ Your PC: Status Unverified");
+        } else {
+          pills.push("🎮 Device: Non-PC Appliance");
+          pills.push("🛏️ Your PC: Schrödinger's Off State");
+        }
+
         if (info.supportedBattery) {
           if (info.charging) {
             pills.push(`⚡ Power Connected (${info.levelPct}%)`);
@@ -472,12 +710,16 @@
             const warn = info.levelPct <= 20 ? " · Low Battery!" : "";
             pills.push(`🔋 On Battery (${info.levelPct}%${warn})`);
           }
-        } else {
+        } else if (info.kind === "pc") {
           pills.push("⚡ Power: Classified (Definitely Powered)");
         }
         pills.push(info.online ? "🌐 Online" : "📴 Offline");
         if (info.cores) {
-          pills.push(`🧠 ${info.cores} Logical Cores Idling`);
+          pills.push(
+            info.kind === "pc"
+              ? `🧠 ${info.cores} Logical Cores Idling`
+              : `🧠 ${info.cores} Non-PC Cores Spectating`
+          );
         }
       }
       for (const text of pills) {
@@ -488,6 +730,19 @@
       }
     }
 
+    function renderVerdict(info) {
+      const kind = info?.kind || "pc";
+      const v = I18N[lang].verdicts[kind] || I18N[lang].verdicts.pc;
+      const isWarning = kind !== "pc";
+
+      el.resultPanel.classList.toggle("warning", isWarning);
+      el.resultIcon.textContent = v.icon;
+      el.resultTitle.textContent = v.title;
+      el.resultMeta.textContent = v.notes[(runCount - 1) % v.notes.length];
+      el.retryBtn.textContent = v.retry;
+      renderTelemetry(info);
+    }
+
     function applyLang() {
       const t = I18N[lang];
       document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
@@ -496,13 +751,18 @@
       el.titleText.textContent = t.title;
       el.subtitleText.textContent = t.subtitle;
       el.btnLabel.textContent = running ? t.btnRunning : t.btnIdle;
-      el.progressStatus.textContent = t.progressStatus;
-      el.resultTitle.textContent = t.resultTitle;
-      el.retryBtn.textContent = t.retry;
+      if (!running) {
+        el.progressStatus.textContent = t.progressStatus;
+      } else {
+        const isAlert = el.progressBar.classList.contains("intercepted");
+        el.progressStatus.textContent = isAlert ? t.progressIntercept : t.progressStatus;
+      }
       el.footerText.textContent = t.footer;
-      if (el.resultPanel.classList.contains("visible")) {
-        el.resultMeta.textContent = t.notes[(runCount - 1) % t.notes.length];
-        renderTelemetry(lastTelemetry);
+      if (el.resultPanel.classList.contains("visible") && lastTelemetry) {
+        renderVerdict(lastTelemetry);
+      } else {
+        el.resultTitle.textContent = t.verdicts.pc.title;
+        el.retryBtn.textContent = t.verdicts.pc.retry;
       }
     }
 
@@ -512,10 +772,16 @@
       runCount += 1;
 
       const t = I18N[lang];
+      const liveProfile = detectDeviceProfile();
+      const isNonPc = liveProfile.kind !== "pc";
+
       el.detectBtn.disabled = true;
       el.btnLabel.textContent = t.btnRunning;
       el.resultPanel.classList.remove("visible");
       el.progressPanel.classList.add("visible");
+      el.progressBar.classList.remove("intercepted");
+      el.logBox.classList.remove("alert");
+      el.progressStatus.textContent = t.progressStatus;
       el.progressBar.style.width = "0%";
       el.progressPercent.textContent = "0%";
 
@@ -527,8 +793,14 @@
         const elapsed = now - startTime;
         const ratio = Math.min(elapsed / durationMs, 1);
         const pct = Math.round(ratio * 100);
-        const currentLogs = I18N[lang].logs;
+        const currentLogs = isNonPc ? I18N[lang].logsIntercept : I18N[lang].logsPc;
         const logIndex = Math.min(Math.floor(ratio * currentLogs.length), currentLogs.length - 1);
+
+        if (isNonPc && logIndex >= 4) {
+          el.progressBar.classList.add("intercepted");
+          el.logBox.classList.add("alert");
+          el.progressStatus.textContent = I18N[lang].progressIntercept;
+        }
 
         el.progressBar.style.width = pct + "%";
         el.progressPercent.textContent = pct + "%";
@@ -543,8 +815,7 @@
             el.detectBtn.disabled = false;
             el.btnLabel.textContent = I18N[lang].btnIdle;
             el.progressPanel.classList.remove("visible");
-            el.resultMeta.textContent = I18N[lang].notes[(runCount - 1) % I18N[lang].notes.length];
-            renderTelemetry(lastTelemetry);
+            renderVerdict(lastTelemetry);
             el.resultPanel.classList.add("visible");
           });
         }
