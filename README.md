@@ -37,8 +37,10 @@ Have you ever stared at your glowing monitor, moved your mouse, opened a browser
 ```mermaid
 flowchart LR
     U["User Clicks Button"] --> P["3.2s Artificial Suspense Pipeline"]
-    P --> C["13-AI Consensus Committee (Simulated)"]
+    P --> G{"Zero-Trust Form-Factor Gate"}
+    G -- "Desktop / Laptop" --> C["13-AI Consensus Committee (Simulated)"]
     C --> V["Verdict: Your PC is ON!"]
+    G -- "Phone / Tablet" --> W["Intercepted: Not a PC! (Schrödinger's PC)"]
 ```
 
 ---
@@ -57,6 +59,8 @@ Open [`index.html`](./index.html) directly in any modern browser, or enable **Gi
 | :--- | :--- | :---: | :---: |
 | PC is ON / 电脑已开机 | `你的电脑已开机！` | 3.2s | **100.00%** |
 | PC is OFF / 电脑已关机 | Unable to click button / 点不到按钮 | ∞ | N/A |
+| Opened on Phone / 躺床用手机打开 | `拦截成功：这是一台手机！` | 3.2s | **100.00% (Intercepted)** |
+| iPad Spoofing macOS / iPad 伪装桌面端 | `拦截成功：这是一台平板！` | 3.2s | **100.00% (Busted)** |
 | Lucid Dream / 清醒梦中 | `你的电脑已开机！` | 3.2s | Unverified |
 
 ---
@@ -68,6 +72,12 @@ Open [`index.html`](./index.html) directly in any modern browser, or enable **Gi
 
 **Q：如果我的电脑没开机，为什么打不开这个软件？**  
 **A：** 这是一个已知的前沿硬件瓶颈。13 位 AI 贡献者正在联合攻关，预计在 `v2.0` 版本中通过云端托梦解决。
+
+**Q: What if I open this page on my phone while lying in bed? Will it falsely claim my PC is on?**  
+**A:** Never! Our Zero-Trust Form-Factor Circuit Breaker intercepts smartphones, tablets, and even iPads masquerading as macOS Safari—confirming that while your phone is definitely powered, your PC remains in **Schrödinger's Off State** until physically observed.
+
+**Q：如果我躺在被窝里用手机打开这个网页，它会误判我的电脑开机了吗？**  
+**A：** 绝无可能！内置的零信任终端形态熔断器会精准拦截手机、平板乃至伪装成 macOS 的 iPad，在承认“您的手机确实开机了”的同时，严谨判定您的电脑处于**薛定谔的关机状态**，誓死捍卫 `100.00%` 的神圣准确率。
 
 **Q: Isn't this just a remake of the classic "Is My Computer On?" website?**  
 **A:** Respect to the elders! They hardcoded `YES` by hand in the pre-AI era; we achieved the exact same result through **100% Pure Vibe Coding** and a 13-AI enterprise consensus committee. Progress!
